@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | CampoGestión</title>
+
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+
+<body class="pagina-dashboard">
+
+    <aside class="barra-lateral">
+        <a href="dashboard.html" class="marca marca-dashboard">
+            <div class="logo">CG</div>
+            <h1>CampoGestión</h1>
+        </a>
+
+        <p class="titulo-menu">MENÚ PRINCIPAL</p>
+
+        <nav class="menu-dashboard">
+            <a href="dashboard.html" class="enlace-menu activo">Inicio</a>
+            <a href="#" class="enlace-menu">Animales</a>
+            <a href="#" class="enlace-menu">Establecimientos</a>
+            <a href="#" class="enlace-menu">Razas</a>
+            <a href="#" class="enlace-menu">Movimientos</a>
+        </nav>
+
+        <div class="usuario-dashboard">
+            <div class="avatar-usuario">U</div>
+            <div>
+                <strong>Usuario</strong>
+                <p>Administrador</p>
+            </div>
+        </div>
+    </aside>
+
+    <main class="contenido-dashboard">
+        <header class="encabezado-dashboard">
+            <div>
+                <p class="texto-saludo">PANEL DE CONTROL</p>
+                <h2>Buen día, Usuario</h2>
+                <p class="descripcion-dashboard">
+                    Este es el resumen de la actividad de tu establecimiento.
+                </p>
+            </div>
+
+            <a href="#" class="boton-dashboard">+ Registrar animal</a>
+        </header>
+
+        <section class="resumen-dashboard">
+            <article class="tarjeta-resumen">
+                <div class="icono-resumen">AN</div>
+                <p>Total de animales</p>
+                <h3>1.248</h3>
+                <span>Animales registrados</span>
+            </article>
+
+            <article class="tarjeta-resumen">
+                <div class="icono-resumen">ES</div>
+                <p>Establecimientos</p>
+                <h3>3</h3>
+                <span>Establecimientos registrados</span>
+            </article>
+
+            <article class="tarjeta-resumen">
+                <div class="icono-resumen">MV</div>
+                <p>Movimientos</p>
+                <h3>86</h3>
+                <span>Movimientos registrados</span>
+            </article>
+        </section>
+
+        <section class="seccion-dashboard">
+            <div class="titulo-seccion">
+                <div>
+                    <h3>Actividad del establecimiento</h3>
+                    <p>Visualización general de la actividad.</p>
+                </div>
+            </div>
+
+            <div class="espacio-grafica">
+                <div class="icono-grafica">↗</div>
+                <p>Espacio reservado para la gráfica</p>
+                <span>La visualización se implementará en una etapa posterior.</span>
+            </div>
+        </section>
+
+        <section class="seccion-dashboard">
+            <div class="titulo-seccion">
+                <div>
+                    <h3>Animales recientes</h3>
+                    <p>Ejemplo de cómo se mostrarán los animales registrados.</p>
+                </div>
+                <a href="#" class="enlace-ver-todos">Ver todos</a>
+            </div>
+
+            <div class="contenedor-tabla">
+                <table class="tabla-animales">
+                    <thead>
+                        <tr>
+                            <th>Identificación</th>
+                            <th>Raza</th>
+                            <th>Sexo</th>
+                            <th>Establecimiento</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td><strong>AN-001</strong></td>
+                            <td>Hereford</td>
+                            <td>Macho</td>
+                            <td>Establecimiento Norte</td>
+                            <td><span class="estado-animal">Activo</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>AN-002</strong></td>
+                            <td>Aberdeen Angus</td>
+                            <td>Hembra</td>
+                            <td>Establecimiento Sur</td>
+                            <td><span class="estado-animal">Activo</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>AN-003</strong></td>
+                            <td>Hereford</td>
+                            <td>Hembra</td>
+                            <td>Establecimiento Norte</td>
+                            <td><span class="estado-animal">Activo</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="pie-dashboard">
+            CampoGestión · Sistema de gestión ganadera
+        </footer>
+    </main>
+
+</body>
+
+</html>
