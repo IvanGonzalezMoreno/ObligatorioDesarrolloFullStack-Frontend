@@ -1,6 +1,47 @@
+import { useState } from "react";
 import "../estilos.css";
-    
+import { registrarUsuario } from "../services/authService";
+import { Link } from "react-router-dom";
+
 function Registro() {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmarPassword, setConfirmarPassword] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(false);
+
+  async function manejarRegistro(evento) {
+    evento.preventDefault();
+
+    setMensaje("");
+    setError("");
+
+    if (password !== confirmarPassword) {
+      setError("Las contraseñas no coinciden.");
+      return;
+    }
+
+    try {
+      setCargando(true);
+
+      const usuario = await registrarUsuario({
+        username,
+        password
+      });
+
+      setMensaje(`¡Usuario ${usuario.username} registrado correctamente!`);
+
+      setUsername("");
+      setPassword("");
+      setConfirmarPassword("");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setCargando(false);
+    }
+  }
+
   return (
     <main className="contenedor-login">
       <section className="panel-login">
@@ -14,33 +55,58 @@ function Registro() {
           <p>Comenzá a gestionar tu establecimiento.</p>
         </div>
 
-        <form>
+        <form onSubmit={manejarRegistro}>
           <div className="grupo-formulario">
-            <label htmlFor="nombre">Nombre completo</label>
-            <input type="text" id="nombre" name="nombre" placeholder="Tu nombre y apellido"/>
-          </div>
-
-          <div className="grupo-formulario">
-            <label htmlFor="email">Correo electrónico</label>
-            <input type="email" id="email" name="email" placeholder="nombre@ejemplo.com"/>
+            <label htmlFor="username">Nombre de usuario</label>
+            <input
+              type="text"
+              id="username"
+              value={username}
+              onChange={(evento) => setUsername(evento.target.value)}
+              placeholder="Elegí un nombre de usuario"
+              required
+            />
           </div>
 
           <div className="grupo-formulario">
             <label htmlFor="password">Contraseña</label>
-            <input type="password" id="password" name="password" placeholder="Creá una contraseña"/>
+            <input
+              type="password"
+              id="password"
+              value={password}
+              onChange={(evento) => setPassword(evento.target.value)}
+              placeholder="Creá una contraseña"
+              required
+            />
           </div>
 
           <div className="grupo-formulario">
             <label htmlFor="confirmar-password">Confirmar contraseña</label>
-            <input type="password" id="confirmar-password" name="confirmar-password" placeholder="Repetí tu contraseña"/>
+            <input
+              type="password"
+              id="confirmar-password"
+              value={confirmarPassword}
+              onChange={(evento) => setConfirmarPassword(evento.target.value)}
+              placeholder="Repetí tu contraseña"
+              required
+            />
           </div>
 
-          <button type="button" className="boton-principal">Crear cuenta</button>
+          {error && <p role="alert">{error}</p>}
+          {mensaje && <p role="status">{mensaje}</p>}
+
+          <button
+            type="submit"
+            className="boton-principal"
+            disabled={cargando}
+          >
+            {cargando ? "Creando cuenta..." : "Crear cuenta"}
+          </button>
         </form>
 
         <p className="texto-registro">
           ¿Ya tenés una cuenta?{" "}
-          <a href="login.html">Iniciar sesión</a>
+          <Link to="/login">Iniciar sesión</Link>
         </p>
       </section>
 

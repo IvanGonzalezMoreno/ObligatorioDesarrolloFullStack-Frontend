@@ -1,7 +1,40 @@
+import { useState } from "react";
 import "../estilos.css";
 import Marca from "../components/Marca";
+import { iniciarSesion } from "../services/authService";
+import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 function Login() {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(false);
+  const navegar = useNavigate();
+
+  async function manejarLogin(evento) {
+    evento.preventDefault();
+
+    setError("");
+
+    try {
+      setCargando(true);
+
+      const resultado = await iniciarSesion({
+        username,
+        password
+      });
+
+      localStorage.setItem("token", resultado.token);
+
+      navegar("/dashboard");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setCargando(false);
+    }
+  }
+
   return (
     <main className="contenedor-login">
       <section className="panel-login">
@@ -12,23 +45,45 @@ function Login() {
           <p>Ingresá a tu cuenta para continuar.</p>
         </div>
 
-        <form>
+        <form onSubmit={manejarLogin}>
           <div className="grupo-formulario">
-            <label htmlFor="email">Correo electrónico</label>
-            <input type="email" id="email" name="email" placeholder="nombre@ejemplo.com"/>
+            <label htmlFor="username">Nombre de usuario</label>
+            <input
+              type="text"
+              id="username"
+              value={username}
+              onChange={(evento) => setUsername(evento.target.value)}
+              placeholder="Ingresá tu nombre de usuario"
+              required
+            />
           </div>
 
           <div className="grupo-formulario">
             <label htmlFor="password">Contraseña</label>
-            <input type="password" id="password" name="password" placeholder="Ingresá tu contraseña"/>
+            <input
+              type="password"
+              id="password"
+              value={password}
+              onChange={(evento) => setPassword(evento.target.value)}
+              placeholder="Ingresá tu contraseña"
+              required
+            />
           </div>
 
-          <button type="button" className="boton-principal">Iniciar sesión</button>
+          {error && <p role="alert">{error}</p>}
+
+          <button
+            type="submit"
+            className="boton-principal"
+            disabled={cargando}
+          >
+            {cargando ? "Ingresando..." : "Iniciar sesión"}
+          </button>
         </form>
 
         <p className="texto-registro">
           ¿Todavía no tenés una cuenta?{" "}
-          <a href="registro.html">Crear cuenta</a>
+          <Link to="/registro">Crear cuenta</Link>
         </p>
       </section>
 
