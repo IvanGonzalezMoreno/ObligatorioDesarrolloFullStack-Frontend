@@ -1,6 +1,20 @@
 import Marca from "./Marca";
+import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { cerrarSesion } from "../features/auth/authSlice";
+import { useSelector } from "react-redux";
 
 function BarraLateral() {
+  const dispatch = useDispatch();
+  const navegar = useNavigate();
+  const usuario = useSelector((state) => state.auth.usuario);
+
+  function manejarCerrarSesion() {
+    localStorage.removeItem("token");
+    dispatch(cerrarSesion());
+    navegar("/login");
+  }
+
   return (
     <aside className="barra-lateral">
       <a href="#" className="marca marca-dashboard">
@@ -20,10 +34,14 @@ function BarraLateral() {
       <div className="usuario-dashboard">
         <div className="avatar-usuario">U</div>
         <div>
-          <strong>Usuario</strong>
-          <p>Administrador</p>
+          <strong>{usuario?.username || "Usuario"}</strong>
+          <p>{usuario?.plan || "Sin plan"}</p>
         </div>
       </div>
+
+      <button onClick={manejarCerrarSesion}>
+        Cerrar sesión
+      </button>
     </aside>
   );
 }

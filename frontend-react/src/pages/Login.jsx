@@ -4,6 +4,8 @@ import Marca from "../components/Marca";
 import { iniciarSesion } from "../services/authService";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { iniciarSesion as guardarSesion } from "../features/auth/authSlice";
 
 function Login() {
   const [username, setUsername] = useState("");
@@ -11,6 +13,7 @@ function Login() {
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
   const navegar = useNavigate();
+  const dispatch = useDispatch();
 
   async function manejarLogin(evento) {
     evento.preventDefault();
@@ -26,6 +29,7 @@ function Login() {
       });
 
       localStorage.setItem("token", resultado.token);
+      dispatch(guardarSesion(resultado.token));
 
       navegar("/dashboard");
     } catch (error) {
