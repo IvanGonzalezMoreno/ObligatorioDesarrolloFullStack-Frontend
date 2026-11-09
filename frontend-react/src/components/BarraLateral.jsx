@@ -3,6 +3,7 @@ import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { cerrarSesion } from "../features/auth/authSlice";
 import { useSelector } from "react-redux";
+import { NavLink } from "react-router-dom";
 
 function BarraLateral() {
   const dispatch = useDispatch();
@@ -24,11 +25,11 @@ function BarraLateral() {
       <p className="titulo-menu">MENÚ PRINCIPAL</p>
 
       <nav className="menu-dashboard">
-        <a href="#" className="enlace-menu activo">Inicio</a>
-        <a href="#" className="enlace-menu">Animales</a>
-        <a href="#" className="enlace-menu">Establecimientos</a>
-        <a href="#" className="enlace-menu">Razas</a>
-        <a href="#" className="enlace-menu">Movimientos</a>
+        <NavLink to="/dashboard" className="enlace-menu">Inicio</NavLink>
+        <NavLink to="/animales" className="enlace-menu">Animales</NavLink>
+        <NavLink to="/establecimientos" className="enlace-menu">Establecimientos</NavLink>
+        <NavLink to="/razas" className="enlace-menu">Razas</NavLink>
+        <NavLink to="/movimientos" className="enlace-menu">Movimientos</NavLink>
       </nav>
 
       <div className="usuario-dashboard">
@@ -39,7 +40,10 @@ function BarraLateral() {
         </div>
       </div>
 
-      <button onClick={manejarCerrarSesion}>
+      <button
+        className="boton-cerrar-sesion"
+        onClick={manejarCerrarSesion}
+      >
         Cerrar sesión
       </button>
     </aside>

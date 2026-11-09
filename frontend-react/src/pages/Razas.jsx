@@ -1,0 +1,336 @@
+import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import BarraLateral from "../components/BarraLateral";
+import "../estilos.css";
+
+import {
+    obtenerRazas,
+    crearRaza,
+    modificarRaza,
+    eliminarRaza
+} from "../services/razasService";
+
+function Razas() {
+    const usuario = useSelector((state) => state.auth.usuario);
+    const esAdmin = usuario?.rol === "admin";
+
+    const [razas, setRazas] = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState("");
+    const [mensaje, setMensaje] = useState("");
+
+    const [pagina, setPagina] = useState(1);
+    const [paginacion, setPaginacion] = useState({
+        page: 1,
+        totalPages: 1,
+        total: 0
+    });
+
+    const [mostrarFormulario, setMostrarFormulario] = useState(false);
+    const [razaEditando, setRazaEditando] = useState(null);
+
+    const [nombre, setNombre] = useState("");
+    const [descripcion, setDescripcion] = useState("");
+
+    async function cargarRazas() {
+        try {
+            setCargando(true);
+            setError("");
+
+            const resultado = await obtenerRazas(pagina, 10);
+
+            setRazas(resultado.data || []);
+            setPaginacion(resultado.pagination || {
+                page: 1,
+                totalPages: 1,
+                total: 0
+            });
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setCargando(false);
+        }
+    }
+
+    useEffect(() => {
+        cargarRazas();
+    }, [pagina]);
+
+    function abrirFormularioCrear() {
+        setRazaEditando(null);
+        setNombre("");
+        setDescripcion("");
+        setError("");
+        setMensaje("");
+        setMostrarFormulario(true);
+    }
+
+    function abrirFormularioEditar(raza) {
+        setRazaEditando(raza);
+        setNombre(raza.nombre);
+        setDescripcion(raza.descripcion);
+        setError("");
+        setMensaje("");
+        setMostrarFormulario(true);
+    }
+
+    function cancelarFormulario() {
+        setMostrarFormulario(false);
+        setRazaEditando(null);
+        setNombre("");
+        setDescripcion("");
+    }
+
+    async function manejarSubmit(evento) {
+        evento.preventDefault();
+
+        setError("");
+        setMensaje("");
+
+        const datos = {
+            nombre: nombre.trim(),
+            descripcion: descripcion.trim()
+        };
+
+        if (!datos.nombre || !datos.descripcion) {
+            setError("Todos los campos son obligatorios");
+            return;
+        }
+
+        try {
+            if (razaEditando) {
+                await modificarRaza(razaEditando._id, datos);
+                setMensaje("Raza modificada correctamente");
+            } else {
+                await crearRaza(datos);
+                setMensaje("Raza creada correctamente");
+            }
+
+            cancelarFormulario();
+
+            if (!razaEditando && pagina !== 1) {
+                setPagina(1);
+            } else {
+                await cargarRazas();
+            }
+        } catch (error) {
+            setError(error.message);
+        }
+    }
+
+    async function manejarEliminar(raza) {
+        const confirmar = window.confirm(
+            `¿Estás seguro de que querés eliminar la raza ${raza.nombre}?`
+        );
+
+        if (!confirmar) return;
+
+        setError("");
+        setMensaje("");
+
+        try {
+            await eliminarRaza(raza._id);
+            setMensaje("Raza eliminada correctamente");
+
+            if (razas.length === 1 && pagina > 1) {
+                setPagina(pagina - 1);
+            } else {
+                await cargarRazas();
+            }
+        } catch (error) {
+            setError(error.message);
+        }
+    }
+
+    return (
+        <div className="pagina-dashboard">
+            <BarraLateral />
+
+            <main className="contenido-dashboard pagina-razas">
+
+                <header className="encabezado-dashboard">
+                    <div>
+                        <p className="texto-saludo">GESTIÓN GANADERA</p>
+                        <h2>Razas</h2>
+                        <p className="descripcion-dashboard">
+                            Administrá las razas registradas en el sistema.
+                        </p>
+                    </div>
+
+                    {esAdmin && (
+                        <button
+                            className="boton-crear-raza"
+                            onClick={abrirFormularioCrear}
+                        >
+                            + Nueva raza
+                        </button>
+                    )}
+                </header>
+
+                {error && (
+                    <div className="mensaje-raza mensaje-error-raza">
+                        {error}
+                    </div>
+                )}
+
+                {mensaje && (
+                    <div className="mensaje-raza mensaje-exito-raza">
+                        {mensaje}
+                    </div>
+                )}
+
+                {mostrarFormulario && esAdmin && (
+                    <section className="seccion-dashboard formulario-raza">
+                        <div className="titulo-seccion">
+                            <div>
+                                <h3>
+                                    {razaEditando ? "Editar raza" : "Registrar raza"}
+                                </h3>
+                                <p>
+                                    Completá los datos de la raza.
+                                </p>
+                            </div>
+                        </div>
+
+                        <form onSubmit={manejarSubmit}>
+                            <div className="campos-formulario-raza">
+
+                                <div className="campo-raza">
+                                    <label htmlFor="nombre-raza">Nombre</label>
+                                    <input
+                                        id="nombre-raza"
+                                        type="text"
+                                        value={nombre}
+                                        onChange={(evento) => setNombre(evento.target.value)}
+                                        placeholder="Ej. Angus"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="campo-raza">
+                                    <label htmlFor="descripcion-raza">Descripción</label>
+                                    <textarea
+                                        id="descripcion-raza"
+                                        value={descripcion}
+                                        onChange={(evento) => setDescripcion(evento.target.value)}
+                                        placeholder="Descripción de la raza"
+                                        rows="3"
+                                        required
+                                    />
+                                </div>
+
+                            </div>
+
+                            <div className="acciones-formulario-raza">
+                                <button
+                                    type="button"
+                                    className="boton-cancelar-raza"
+                                    onClick={cancelarFormulario}
+                                >
+                                    Cancelar
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    className="boton-guardar-raza"
+                                >
+                                    {razaEditando ? "Guardar cambios" : "Registrar raza"}
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+                )}
+
+                <section className="seccion-dashboard tabla-seccion-raza">
+
+                    <div className="titulo-seccion">
+                        <div>
+                            <h3>Razas registradas</h3>
+                            <p>
+                                {paginacion.total} razas en total.
+                            </p>
+                        </div>
+                    </div>
+
+                    {cargando ? (
+                        <p className="estado-raza">Cargando razas...</p>
+                    ) : razas.length === 0 ? (
+                        <p className="estado-raza">
+                            Todavía no hay razas registradas.
+                        </p>
+                    ) : (
+                        <div className="tabla-raza-contenedor">
+                            <table className="tabla-razas">
+                                <thead>
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>Descripción</th>
+                                        {esAdmin && <th>Acciones</th>}
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {razas.map((raza) => (
+                                        <tr key={raza._id}>
+                                            <td className="nombre-raza-tabla">
+                                                {raza.nombre}
+                                            </td>
+
+                                            <td>{raza.descripcion}</td>
+
+                                            {esAdmin && (
+                                                <td>
+                                                    <div className="acciones-tabla-raza">
+                                                        <button
+                                                            className="boton-editar-raza"
+                                                            onClick={() => abrirFormularioEditar(raza)}
+                                                        >
+                                                            Editar
+                                                        </button>
+
+                                                        <button
+                                                            className="boton-eliminar-raza"
+                                                            onClick={() => manejarEliminar(raza)}
+                                                        >
+                                                            Eliminar
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+
+                    {!cargando && paginacion.totalPages > 1 && (
+                        <div className="paginacion-razas">
+                            <button
+                                disabled={pagina === 1}
+                                onClick={() => setPagina(pagina - 1)}
+                            >
+                                Anterior
+                            </button>
+
+                            <span>
+                                Página {pagina} de {paginacion.totalPages}
+                            </span>
+
+                            <button
+                                disabled={pagina === paginacion.totalPages}
+                                onClick={() => setPagina(pagina + 1)}
+                            >
+                                Siguiente
+                            </button>
+                        </div>
+                    )}
+
+                </section>
+
+            </main>
+        </div>
+    );
+}
+
+export default Razas;

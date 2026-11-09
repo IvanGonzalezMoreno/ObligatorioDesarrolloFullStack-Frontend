@@ -1,11 +1,10 @@
 import { Navigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import Dashboard from "../pages/Dashboard";
 
-function RutaProtegida() {
+function RutaProtegida({ children }) {
   const token = useSelector((state) => state.auth.token);
 
-  return token ? <Dashboard /> : <Navigate to="/login" replace />;
+  return token ? children : <Navigate to="/login" replace />;
 }
 
 export default RutaProtegida;

@@ -1,48 +1,92 @@
+
+import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import "../estilos.css";
 import BarraLateral from "../components/BarraLateral";
 import TarjetaResumen from "../components/TarjetaResumen";
-import TablaAnimales from "../components/TablaAnimales";
+import Grafica from "../components/Grafica";
+import ClimaDashboard from "../components/ClimaDashboard";
+import { obtenerTodosAnimales } from "../services/animalesService";
+import {
+  obtenerTodosEstablecimientos
+} from "../services/establecimientosService";
+import { obtenerMovimientos } from "../services/movimientosService";
 
 function Dashboard() {
+  const usuario = useSelector((state) => state.auth.usuario);
+
+  const [cantidadAnimales, setCantidadAnimales] = useState(0);
+  const [cantidadEstablecimientos, setCantidadEstablecimientos] = useState(0);
+  const [cantidadMovimientos, setCantidadMovimientos] = useState(0);
+  const [establecimientos, setEstablecimientos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function cargarResumen() {
+      try {
+        const [animales, listaEstablecimientos, movimientos] = await Promise.all([
+          obtenerTodosAnimales(),
+          obtenerTodosEstablecimientos(),
+          obtenerMovimientos({}, 1, 1)
+        ]);
+
+        setCantidadAnimales(animales.length);
+        setCantidadEstablecimientos(listaEstablecimientos.length);
+        setCantidadMovimientos(
+          movimientos.pagination?.total ?? movimientos.data.length
+        );
+        setEstablecimientos(listaEstablecimientos);
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setCargando(false);
+      }
+    }
+
+    cargarResumen();
+  }, []);
+
   return (
     <div className="pagina-dashboard">
-
       <BarraLateral />
 
       <main className="contenido-dashboard">
         <header className="encabezado-dashboard">
           <div>
             <p className="texto-saludo">PANEL DE CONTROL</p>
-            <h2>Buen día, Usuario</h2>
+            <h2>Buen día, {usuario?.username || "Usuario"}</h2>
             <p className="descripcion-dashboard">
-              Este es el resumen de la actividad de tu establecimiento.
+              Este es el resumen de la actividad de tus establecimientos.
             </p>
           </div>
 
-          <a href="#" className="boton-dashboard">
+          <a href="/animales" className="boton-dashboard">
             + Registrar animal
           </a>
         </header>
+
+        {error && <p>{error}</p>}
 
         <section className="resumen-dashboard">
           <TarjetaResumen
             icono="AN"
             titulo="Total de animales"
-            valor="1.248"
+            valor={cargando ? "..." : cantidadAnimales}
             descripcion="Animales registrados"
           />
 
           <TarjetaResumen
             icono="ES"
             titulo="Establecimientos"
-            valor="3"
+            valor={cargando ? "..." : cantidadEstablecimientos}
             descripcion="Establecimientos registrados"
           />
 
           <TarjetaResumen
             icono="MV"
             titulo="Movimientos"
-            valor="86"
+            valor={cargando ? "..." : cantidadMovimientos}
             descripcion="Movimientos registrados"
           />
         </section>
@@ -50,33 +94,17 @@ function Dashboard() {
         <section className="seccion-dashboard">
           <div className="titulo-seccion">
             <div>
-              <h3>Actividad del establecimiento</h3>
-              <p>Visualización general de la actividad.</p>
+              <h3>Distribución de animales por raza</h3>
+              <p>Cantidad de animales registrados según su raza.</p>
             </div>
           </div>
 
           <div className="espacio-grafica">
-            <div className="icono-grafica">↗</div>
-            <p>Espacio reservado para la gráfica</p>
-            <span>
-              La visualización se implementará en una etapa posterior.
-            </span>
+            <Grafica />
           </div>
         </section>
 
-        <section className="seccion-dashboard">
-          <div className="titulo-seccion">
-            <div>
-              <h3>Animales recientes</h3>
-              <p>
-                Ejemplo de cómo se mostrarán los animales registrados.
-              </p>
-            </div>
-            <a href="#" className="enlace-ver-todos">Ver todos</a>
-          </div>
-
-          <TablaAnimales />
-        </section>
+        <ClimaDashboard establecimientos={establecimientos} />
 
         <footer className="pie-dashboard">
           CampoGestión · Sistema de gestión ganadera
