@@ -1,8 +1,11 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { cerrarSesion } from "../auth/authSlice";
+
+const estadoInicial = { lista: [] };
 
 const establecimientosSlice = createSlice({
     name: "establecimientos",
-    initialState: { lista: [] },
+    initialState: estadoInicial,
     reducers: {
         establecerEstablecimientos: (state, action) => {
             state.lista = action.payload;
@@ -10,6 +13,9 @@ const establecimientosSlice = createSlice({
         limpiarEstablecimientos: (state) => {
             state.lista = [];
         }
+    },
+    extraReducers: (builder) => {
+        builder.addCase(cerrarSesion, () => estadoInicial);
     }
 });
 

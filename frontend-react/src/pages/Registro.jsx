@@ -1,36 +1,51 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useDispatch } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
 import "../estilos.css";
-import { registrarUsuario } from "../services/authService";
-import { Link } from "react-router-dom";
+import Marca from "../components/Marca";
+import { registrarUsuario, iniciarSesion } from "../services/authService";
+import { iniciarSesion as guardarSesion } from "../features/auth/authSlice";
 
 function Registro() {
-  const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
 
   const {
     register,
     handleSubmit,
-    watch,
-    reset,
-    formState: { errors }
-  } = useForm();
+    getValues,
+    formState: { errors, isValid }
+  } = useForm({
+    mode: "onChange",
+    defaultValues: { username: "", password: "", confirmarPassword: "" }
+  });
+
+  const navegar = useNavigate();
+  const dispatch = useDispatch();
 
   async function manejarRegistro(datos) {
-    setMensaje("");
     setError("");
+
+    const username = datos.username.trim();
 
     try {
       setCargando(true);
 
-      const usuario = await registrarUsuario({
-        username: datos.username,
+      await registrarUsuario({
+        username,
         password: datos.password
       });
 
-      setMensaje(`¡Usuario ${usuario.username} registrado correctamente!`);
-      reset();
+      const resultado = await iniciarSesion({
+        username,
+        password: datos.password
+      });
+
+      localStorage.setItem("token", resultado.token);
+      dispatch(guardarSesion(resultado.token));
+
+      navegar("/dashboard");
     } catch (error) {
       setError(error.message);
     } finally {
@@ -41,25 +56,35 @@ function Registro() {
   return (
     <main className="contenedor-login">
       <section className="panel-login">
-        <div className="marca">
-          <div className="logo">CG</div>
-          <h1>CampoGestión</h1>
-        </div>
+        <Marca />
 
         <div className="encabezado-login">
           <h2>Creá tu cuenta</h2>
           <p>Comenzá a gestionar tu establecimiento.</p>
         </div>
 
-        <form onSubmit={handleSubmit(manejarRegistro)}>
+        <form onSubmit={handleSubmit(manejarRegistro)} noValidate>
           <div className="grupo-formulario">
             <label htmlFor="username">Nombre de usuario</label>
             <input
               type="text"
               id="username"
+              autoComplete="username"
               placeholder="Elegí un nombre de usuario"
               {...register("username", {
-                required: "El nombre de usuario es obligatorio."
+                required: "El nombre de usuario es obligatorio.",
+                minLength: {
+                  value: 3,
+                  message: "El nombre de usuario debe tener al menos 3 caracteres."
+                },
+                maxLength: {
+                  value: 30,
+                  message: "El nombre de usuario no puede superar los 30 caracteres."
+                },
+                pattern: {
+                  value: /^[A-Za-z0-9_.-]+$/,
+                  message: "Solo se permiten letras, números, punto, guion y guion bajo."
+                }
               })}
             />
             {errors.username && <p role="alert">{errors.username.message}</p>}
@@ -70,9 +95,20 @@ function Registro() {
             <input
               type="password"
               id="password"
+              autoComplete="new-password"
               placeholder="Creá una contraseña"
               {...register("password", {
-                required: "La contraseña es obligatoria."
+                required: "La contraseña es obligatoria.",
+                minLength: {
+                  value: 6,
+                  message: "La contraseña debe tener al menos 6 caracteres."
+                },
+                maxLength: {
+                  value: 64,
+                  message: "La contraseña no puede superar los 64 caracteres."
+                },
+                // Al cambiar la contraseña se vuelve a validar la confirmación
+                deps: ["confirmarPassword"]
               })}
             />
             {errors.password && <p role="alert">{errors.password.message}</p>}
@@ -83,11 +119,12 @@ function Registro() {
             <input
               type="password"
               id="confirmar-password"
+              autoComplete="new-password"
               placeholder="Repetí tu contraseña"
               {...register("confirmarPassword", {
                 required: "Tenés que confirmar tu contraseña.",
                 validate: (valor) =>
-                  valor === watch("password") || "Las contraseñas no coinciden."
+                  valor === getValues("password") || "Las contraseñas no coinciden."
               })}
             />
             {errors.confirmarPassword && (
@@ -96,12 +133,11 @@ function Registro() {
           </div>
 
           {error && <p role="alert">{error}</p>}
-          {mensaje && <p role="status">{mensaje}</p>}
 
           <button
             type="submit"
             className="boton-principal"
-            disabled={cargando}
+            disabled={!isValid || cargando}
           >
             {cargando ? "Creando cuenta..." : "Crear cuenta"}
           </button>

@@ -8,22 +8,34 @@ import { useDispatch } from "react-redux";
 import { iniciarSesion as guardarSesion } from "../features/auth/authSlice";
 
 function Login() {
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() =>
+    sessionStorage.getItem("sesionExpirada")
+      ? "Tu sesión expiró. Volvé a iniciar sesión."
+      : ""
+  );
   const [cargando, setCargando] = useState(false);
 
-  const { register, handleSubmit, formState: { errors } } = useForm();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isValid }
+  } = useForm({
+    mode: "onChange",
+    defaultValues: { username: "", password: "" }
+  });
 
   const navegar = useNavigate();
   const dispatch = useDispatch();
 
   async function manejarLogin(datos) {
     setError("");
+    sessionStorage.removeItem("sesionExpirada");
 
     try {
       setCargando(true);
 
       const resultado = await iniciarSesion({
-        username: datos.username,
+        username: datos.username.trim(),
         password: datos.password
       });
 
@@ -48,15 +60,18 @@ function Login() {
           <p>Ingresá a tu cuenta para continuar.</p>
         </div>
 
-        <form onSubmit={handleSubmit(manejarLogin)}>
+        <form onSubmit={handleSubmit(manejarLogin)} noValidate>
           <div className="grupo-formulario">
             <label htmlFor="username">Nombre de usuario</label>
             <input
               type="text"
               id="username"
+              autoComplete="username"
               placeholder="Ingresá tu nombre de usuario"
               {...register("username", {
-                required: "El nombre de usuario es obligatorio."
+                required: "El nombre de usuario es obligatorio.",
+                validate: (valor) =>
+                  valor.trim() !== "" || "El nombre de usuario es obligatorio."
               })}
             />
             {errors.username && <p role="alert">{errors.username.message}</p>}
@@ -67,6 +82,7 @@ function Login() {
             <input
               type="password"
               id="password"
+              autoComplete="current-password"
               placeholder="Ingresá tu contraseña"
               {...register("password", {
                 required: "La contraseña es obligatoria."
@@ -80,7 +96,7 @@ function Login() {
           <button
             type="submit"
             className="boton-principal"
-            disabled={cargando}
+            disabled={!isValid || cargando}
           >
             {cargando ? "Ingresando..." : "Iniciar sesión"}
           </button>

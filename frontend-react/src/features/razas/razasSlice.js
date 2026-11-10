@@ -1,20 +1,23 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { cerrarSesion } from "../auth/authSlice";
+
+const estadoInicial = {
+    lista: [],
+    paginacion: { page: 1, totalPages: 1, total: 0 }
+};
 
 const razasSlice = createSlice({
     name: "razas",
-    initialState: {
-        lista: [],
-        paginacion: { page: 1, totalPages: 1, total: 0 }
-    },
+    initialState: estadoInicial,
     reducers: {
         establecerRazas: (state, action) => {
             state.lista = action.payload.data;
             state.paginacion = action.payload.pagination;
         },
-        limpiarRazas: (state) => {
-            state.lista = [];
-            state.paginacion = { page: 1, totalPages: 1, total: 0 };
-        }
+        limpiarRazas: () => estadoInicial
+    },
+    extraReducers: (builder) => {
+        builder.addCase(cerrarSesion, () => estadoInicial);
     }
 });
 

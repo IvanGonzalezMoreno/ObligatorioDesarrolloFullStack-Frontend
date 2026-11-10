@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import "../estilos.css";
 import BarraLateral from "../components/BarraLateral";
 import TarjetaResumen from "../components/TarjetaResumen";
@@ -77,9 +78,9 @@ function Dashboard() {
             </p>
           </div>
 
-          <a href="/animales" className="boton-dashboard">
+          <Link to="/animales" className="boton-dashboard">
             + Registrar animal
-          </a>
+          </Link>
         </header>
 
         {error && <p>{error}</p>}

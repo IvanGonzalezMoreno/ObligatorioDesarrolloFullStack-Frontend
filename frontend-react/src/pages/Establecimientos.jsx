@@ -26,6 +26,7 @@ import {
 import ReporteUso from "../components/ReporteUso";
 import BarraLateral from "../components/BarraLateral";
 import CambiarPlanPremium from "../components/CambiarPlanPremium";
+import { LIMITE_PLUS } from "../utils/limites";
 
 function Establecimientos() {
     const dispatch = useDispatch();
@@ -39,6 +40,9 @@ function Establecimientos() {
     );
 
     const usuario = useSelector((state) => state.auth.usuario);
+
+    const esPlus = usuario?.plan?.toLowerCase() === "plus";
+    const limiteAlcanzado = esPlus && establecimientos.length >= LIMITE_PLUS;
 
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
@@ -117,6 +121,13 @@ function Establecimientos() {
     async function manejarGuardarEstablecimiento(datos) {
         setError("");
         setMensaje("");
+
+        if (!establecimientoEditando && limiteAlcanzado) {
+            setError(
+                `Tu plan Plus permite hasta ${LIMITE_PLUS} establecimientos. Pasate a Premium para agregar más.`
+            );
+            return;
+        }
 
         try {
             setGuardando(true);
@@ -292,19 +303,29 @@ function Establecimientos() {
 
                 <CambiarPlanPremium />
 
-                <button onClick={() => {
-                    if (mostrarFormulario) {
-                        limpiarFormulario();
-                    } else {
-                        setEstablecimientoEditando(null);
-                        reset({
-                            nombre: "",
-                            departamento: "",
-                            superficie: ""
-                        });
-                        setMostrarFormulario(true);
-                    }
-                }}>
+                {limiteAlcanzado && (
+                    <p className="mensaje-error">
+                        Alcanzaste el límite de {LIMITE_PLUS} establecimientos de tu plan Plus.
+                        Pasate a Premium para agregar más.
+                    </p>
+                )}
+
+                <button
+                    disabled={limiteAlcanzado && !mostrarFormulario}
+                    onClick={() => {
+                        if (mostrarFormulario) {
+                            limpiarFormulario();
+                        } else {
+                            setEstablecimientoEditando(null);
+                            reset({
+                                nombre: "",
+                                departamento: "",
+                                superficie: ""
+                            });
+                            setMostrarFormulario(true);
+                        }
+                    }}
+                >
                     {mostrarFormulario ? "Cancelar" : "Agregar establecimiento"}
                 </button>
 

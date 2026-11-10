@@ -1,9 +1,11 @@
+import { LIMITE_PLUS } from "../utils/limites";
+
 function ReporteUso({ plan, cantidad }) {
     const esPlus = plan?.toLowerCase() === "plus";
     const esPremium = plan?.toLowerCase() === "premium";
 
     if (esPlus) {
-        const limite = 4;
+        const limite = LIMITE_PLUS;
         const porcentaje = Math.min((cantidad / limite) * 100, 100);
 
         return (

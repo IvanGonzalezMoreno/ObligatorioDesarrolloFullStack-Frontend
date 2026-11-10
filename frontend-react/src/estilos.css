@@ -1910,3 +1910,21 @@ a:hover {
 .encabezado-detalle-establecimiento button:hover {
     background-color: #e8ece5;
 }
+
+.boton-principal:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.boton-principal:disabled:hover {
+    background-color: #244c35;
+}
+
+.pagina-establecimientos>button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.pagina-establecimientos>button:disabled:hover {
+    background-color: #244c35;
+}
