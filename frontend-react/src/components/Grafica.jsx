@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { Bar } from "react-chartjs-2";
 import {
     Chart as ChartJS,
@@ -9,7 +9,6 @@ import {
     Tooltip,
     Legend
 } from "chart.js";
-import { obtenerTodosAnimales } from "../services/animalesService";
 
 ChartJS.register(
     CategoryScale,
@@ -21,57 +20,33 @@ ChartJS.register(
 );
 
 function Grafica() {
-    const [datos, setDatos] = useState(null);
-    const [cargando, setCargando] = useState(true);
-    const [error, setError] = useState("");
+    const animales = useSelector((state) => state.animales.lista);
 
-    useEffect(() => {
-        async function cargarGrafica() {
-            try {
-                const animales = await obtenerTodosAnimales();
+    const cantidadesPorRaza = {};
 
-                const cantidadesPorRaza = {};
+    animales.forEach((animal) => {
+        const nombreRaza = animal.raza?.nombre || "Sin raza";
 
-                animales.forEach((animal) => {
-                    const nombreRaza = animal.raza?.nombre || "Sin raza";
-
-                    if (!cantidadesPorRaza[nombreRaza]) {
-                        cantidadesPorRaza[nombreRaza] = 0;
-                    }
-
-                    cantidadesPorRaza[nombreRaza]++;
-                });
-
-                setDatos({
-                    labels: Object.keys(cantidadesPorRaza),
-                    datasets: [
-                        {
-                            label: "Cantidad de animales",
-                            data: Object.values(cantidadesPorRaza),
-                            backgroundColor: "#477951",
-                            borderRadius: 6
-                        }
-                    ]
-                });
-            } catch (error) {
-                setError(error.message);
-            } finally {
-                setCargando(false);
-            }
+        if (!cantidadesPorRaza[nombreRaza]) {
+            cantidadesPorRaza[nombreRaza] = 0;
         }
 
-        cargarGrafica();
-    }, []);
+        cantidadesPorRaza[nombreRaza]++;
+    });
 
-    if (cargando) {
-        return <p>Cargando gráfica...</p>;
-    }
+    const datos = {
+        labels: Object.keys(cantidadesPorRaza),
+        datasets: [
+            {
+                label: "Cantidad de animales",
+                data: Object.values(cantidadesPorRaza),
+                backgroundColor: "#477951",
+                borderRadius: 6
+            }
+        ]
+    };
 
-    if (error) {
-        return <p>{error}</p>;
-    }
-
-    if (!datos || datos.labels.length === 0) {
+    if (animales.length === 0) {
         return <p>No hay animales registrados para mostrar.</p>;
     }
 

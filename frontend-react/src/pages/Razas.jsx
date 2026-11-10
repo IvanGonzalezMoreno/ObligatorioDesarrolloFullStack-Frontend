@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+
 import BarraLateral from "../components/BarraLateral";
 import "../estilos.css";
 
@@ -11,21 +12,22 @@ import {
     eliminarRaza
 } from "../services/razasService";
 
+import { establecerRazas } from "../features/razas/razasSlice";
+
 function Razas() {
+    const dispatch = useDispatch();
+
     const usuario = useSelector((state) => state.auth.usuario);
+    const razas = useSelector((state) => state.razas.lista);
+    const paginacion = useSelector((state) => state.razas.paginacion);
+
     const esAdmin = usuario?.rol === "admin";
 
-    const [razas, setRazas] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
     const [mensaje, setMensaje] = useState("");
 
     const [pagina, setPagina] = useState(1);
-    const [paginacion, setPaginacion] = useState({
-        page: 1,
-        totalPages: 1,
-        total: 0
-    });
 
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
     const [razaEditando, setRazaEditando] = useState(null);
@@ -49,12 +51,14 @@ function Razas() {
 
             const resultado = await obtenerRazas(pagina, 10);
 
-            setRazas(resultado.data || []);
-            setPaginacion(resultado.pagination || {
-                page: 1,
-                totalPages: 1,
-                total: 0
-            });
+            dispatch(establecerRazas({
+                data: resultado.data || [],
+                pagination: resultado.pagination || {
+                    page: 1,
+                    totalPages: 1,
+                    total: 0
+                }
+            }));
         } catch (error) {
             setError(error.message);
         } finally {
@@ -68,10 +72,12 @@ function Razas() {
 
     function abrirFormularioCrear() {
         setRazaEditando(null);
+
         reset({
             nombre: "",
             descripcion: ""
         });
+
         setError("");
         setMensaje("");
         setMostrarFormulario(true);
@@ -79,10 +85,12 @@ function Razas() {
 
     function abrirFormularioEditar(raza) {
         setRazaEditando(raza);
+
         reset({
             nombre: raza.nombre,
             descripcion: raza.descripcion
         });
+
         setError("");
         setMensaje("");
         setMostrarFormulario(true);
@@ -91,6 +99,7 @@ function Razas() {
     function cancelarFormulario() {
         setMostrarFormulario(false);
         setRazaEditando(null);
+
         reset({
             nombre: "",
             descripcion: ""

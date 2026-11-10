@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { useForm } from "react-hook-form";
+import { useDispatch, useSelector } from "react-redux";
 import "../estilos.css";
+
 import {
     obtenerAnimales,
     crearAnimal,
@@ -8,9 +10,15 @@ import {
     eliminarAnimal,
     obtenerTrazabilidadAnimal
 } from "../services/animalesService";
+
 import { obtenerRazas } from "../services/razasService";
 import { obtenerTodosEstablecimientos } from "../services/establecimientosService";
 import { subirImagen } from "../services/uploadService";
+
+import { establecerAnimales } from "../features/animales/animalesSlice";
+import { establecerRazas } from "../features/razas/razasSlice";
+import { establecerEstablecimientos } from "../features/establecimientos/establecimientosSlice";
+
 import BarraLateral from "../components/BarraLateral";
 
 function formatearFecha(fecha) {
@@ -21,7 +29,12 @@ function formatearFecha(fecha) {
 }
 
 function Animales() {
-    const [animales, setAnimales] = useState([]);
+    const dispatch = useDispatch();
+
+    const animales = useSelector((state) => state.animales.lista);
+    const razas = useSelector((state) => state.razas.lista);
+    const establecimientos = useSelector((state) => state.establecimientos.lista);
+
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
     const [mensaje, setMensaje] = useState("");
@@ -29,9 +42,6 @@ function Animales() {
 
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
     const [animalEditando, setAnimalEditando] = useState(null);
-
-    const [razas, setRazas] = useState([]);
-    const [establecimientos, setEstablecimientos] = useState([]);
 
     const [imagen, setImagen] = useState(null);
 
@@ -68,7 +78,7 @@ function Animales() {
                 limit: 100
             });
 
-            setAnimales(resultado.data || []);
+            dispatch(establecerAnimales(resultado.data || []));
         } catch (error) {
             setError(error.message);
         } finally {
@@ -83,8 +93,16 @@ function Animales() {
                 obtenerTodosEstablecimientos()
             ]);
 
-            setRazas(resultadoRazas.data || []);
-            setEstablecimientos(resultadoEstablecimientos || []);
+            dispatch(establecerRazas({
+                data: resultadoRazas.data || [],
+                pagination: resultadoRazas.pagination || {
+                    page: 1,
+                    totalPages: 1,
+                    total: 0
+                }
+            }));
+
+            dispatch(establecerEstablecimientos(resultadoEstablecimientos || []));
         } catch (error) {
             setError(error.message);
         }
@@ -97,12 +115,14 @@ function Animales() {
 
     function limpiarFormulario() {
         setAnimalEditando(null);
+
         reset({
             caravana: "",
             raza: "",
             peso: "",
             establecimiento: ""
         });
+
         setImagen(null);
         setMostrarFormulario(false);
     }
@@ -238,62 +258,88 @@ function Animales() {
                 <form onSubmit={manejarFiltrarAnimales} className="formulario-filtros">
                     <div>
                         <label>Raza</label>
-                        <select value={filtroRaza} onChange={(e) => setFiltroRaza(e.target.value)}>
+                        <select
+                            value={filtroRaza}
+                            onChange={(e) => setFiltroRaza(e.target.value)}
+                        >
                             <option value="">Todas las razas</option>
                             {razas.map((item) => (
-                                <option key={item._id} value={item._id}>{item.nombre}</option>
+                                <option key={item._id} value={item._id}>
+                                    {item.nombre}
+                                </option>
                             ))}
                         </select>
                     </div>
 
                     <div>
                         <label>Establecimiento</label>
-                        <select value={filtroEstablecimiento} onChange={(e) => setFiltroEstablecimiento(e.target.value)}>
+                        <select
+                            value={filtroEstablecimiento}
+                            onChange={(e) => setFiltroEstablecimiento(e.target.value)}
+                        >
                             <option value="">Todos los establecimientos</option>
                             {establecimientos.map((item) => (
-                                <option key={item._id} value={item._id}>{item.nombre}</option>
+                                <option key={item._id} value={item._id}>
+                                    {item.nombre}
+                                </option>
                             ))}
                         </select>
                     </div>
 
                     <div>
                         <label>Peso mínimo (kg)</label>
-                        <input type="number" value={filtroPesoMin} onChange={(e) => setFiltroPesoMin(e.target.value)} />
+                        <input
+                            type="number"
+                            value={filtroPesoMin}
+                            onChange={(e) => setFiltroPesoMin(e.target.value)}
+                        />
                     </div>
 
                     <div>
                         <label>Peso máximo (kg)</label>
-                        <input type="number" value={filtroPesoMax} onChange={(e) => setFiltroPesoMax(e.target.value)} />
+                        <input
+                            type="number"
+                            value={filtroPesoMax}
+                            onChange={(e) => setFiltroPesoMax(e.target.value)}
+                        />
                     </div>
 
                     <button type="submit">Filtrar</button>
-                    <button type="button" onClick={() => {
-                        setFiltroRaza("");
-                        setFiltroEstablecimiento("");
-                        setFiltroPesoMin("");
-                        setFiltroPesoMax("");
-                        setCargando(true);
-                        cargarAnimales();
-                    }}>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setFiltroRaza("");
+                            setFiltroEstablecimiento("");
+                            setFiltroPesoMin("");
+                            setFiltroPesoMax("");
+                            setCargando(true);
+                            cargarAnimales();
+                        }}
+                    >
                         Limpiar filtros
                     </button>
                 </form>
 
-                <button onClick={() => {
-                    if (mostrarFormulario) {
-                        limpiarFormulario();
-                    } else {
-                        setAnimalEditando(null);
-                        reset({
-                            caravana: "",
-                            raza: "",
-                            peso: "",
-                            establecimiento: ""
-                        });
-                        setImagen(null);
-                        setMostrarFormulario(true);
-                    }
-                }}>
+                <button
+                    onClick={() => {
+                        if (mostrarFormulario) {
+                            limpiarFormulario();
+                        } else {
+                            setAnimalEditando(null);
+
+                            reset({
+                                caravana: "",
+                                raza: "",
+                                peso: "",
+                                establecimiento: ""
+                            });
+
+                            setImagen(null);
+                            setMostrarFormulario(true);
+                        }
+                    }}
+                >
                     {mostrarFormulario ? "Cancelar" : "Agregar animal"}
                 </button>
 
@@ -309,7 +355,9 @@ function Animales() {
                                         required: "La caravana es obligatoria."
                                     })}
                                 />
-                                {errors.caravana && <p role="alert">{errors.caravana.message}</p>}
+                                {errors.caravana && (
+                                    <p role="alert">{errors.caravana.message}</p>
+                                )}
                             </div>
 
                             <div>
@@ -321,10 +369,14 @@ function Animales() {
                                 >
                                     <option value="">Seleccionar raza</option>
                                     {razas.map((item) => (
-                                        <option key={item._id} value={item._id}>{item.nombre}</option>
+                                        <option key={item._id} value={item._id}>
+                                            {item.nombre}
+                                        </option>
                                     ))}
                                 </select>
-                                {errors.raza && <p role="alert">{errors.raza.message}</p>}
+                                {errors.raza && (
+                                    <p role="alert">{errors.raza.message}</p>
+                                )}
                             </div>
 
                             <div>
@@ -342,7 +394,9 @@ function Animales() {
                                         }
                                     })}
                                 />
-                                {errors.peso && <p role="alert">{errors.peso.message}</p>}
+                                {errors.peso && (
+                                    <p role="alert">{errors.peso.message}</p>
+                                )}
                             </div>
 
                             <div>
@@ -354,7 +408,9 @@ function Animales() {
                                 >
                                     <option value="">Seleccionar establecimiento</option>
                                     {establecimientos.map((item) => (
-                                        <option key={item._id} value={item._id}>{item.nombre}</option>
+                                        <option key={item._id} value={item._id}>
+                                            {item.nombre}
+                                        </option>
                                     ))}
                                 </select>
                                 {errors.establecimiento && (
@@ -369,13 +425,18 @@ function Animales() {
                                     accept="image/*"
                                     onChange={(e) => setImagen(e.target.files[0] || null)}
                                 />
+
                                 {animalEditando?.imagen && !imagen && (
                                     <p>El animal conserva su imagen actual.</p>
                                 )}
                             </div>
 
                             <button type="submit" disabled={guardando}>
-                                {guardando ? "Guardando..." : animalEditando ? "Guardar cambios" : "Guardar animal"}
+                                {guardando
+                                    ? "Guardando..."
+                                    : animalEditando
+                                        ? "Guardar cambios"
+                                        : "Guardar animal"}
                             </button>
                         </form>
                     </section>
@@ -408,28 +469,40 @@ function Animales() {
 
                                     <tbody>
                                         {animales.map((animal) => (
-                                            <>
-                                                <tr key={animal._id}>
+                                            <Fragment key={animal._id}>
+                                                <tr>
                                                     <td>{animal.caravana}</td>
                                                     <td>{animal.raza?.nombre || "Sin raza"}</td>
                                                     <td>{animal.peso} kg</td>
-                                                    <td>{animal.establecimiento?.nombre || "Sin establecimiento"}</td>
+                                                    <td>
+                                                        {animal.establecimiento?.nombre || "Sin establecimiento"}
+                                                    </td>
                                                     <td>
                                                         {animal.imagen ? (
-                                                            <img src={animal.imagen} alt={`Animal ${animal.caravana}`} className="imagen-animal" />
+                                                            <img
+                                                                src={animal.imagen}
+                                                                alt={`Animal ${animal.caravana}`}
+                                                                className="imagen-animal"
+                                                            />
                                                         ) : "Sin imagen"}
                                                     </td>
                                                     <td>
                                                         <div className="acciones-movimiento">
-                                                            <button onClick={() => manejarEditarAnimal(animal)}>Editar</button>
-                                                            <button onClick={() => manejarEliminarAnimal(animal._id)}>Eliminar</button>
-                                                            <button onClick={() => manejarTrazabilidad(animal)}>Trazabilidad</button>
+                                                            <button onClick={() => manejarEditarAnimal(animal)}>
+                                                                Editar
+                                                            </button>
+                                                            <button onClick={() => manejarEliminarAnimal(animal._id)}>
+                                                                Eliminar
+                                                            </button>
+                                                            <button onClick={() => manejarTrazabilidad(animal)}>
+                                                                Trazabilidad
+                                                            </button>
                                                         </div>
                                                     </td>
                                                 </tr>
 
                                                 {animalTrazabilidad?._id === animal._id && (
-                                                    <tr key={`${animal._id}-trazabilidad`}>
+                                                    <tr>
                                                         <td colSpan="6">
                                                             <div className="panel-trazabilidad">
                                                                 <h3>Historial de {animal.caravana}</h3>
@@ -443,7 +516,9 @@ function Animales() {
                                                                         </p>
 
                                                                         {trazabilidad.movimientos.length === 0 ? (
-                                                                            <p>Este animal todavía no tiene movimientos registrados.</p>
+                                                                            <p>
+                                                                                Este animal todavía no tiene movimientos registrados.
+                                                                            </p>
                                                                         ) : (
                                                                             <div className="contenedor-tabla">
                                                                                 <table>
@@ -454,11 +529,16 @@ function Animales() {
                                                                                             <th>Fecha</th>
                                                                                         </tr>
                                                                                     </thead>
+
                                                                                     <tbody>
                                                                                         {trazabilidad.movimientos.map((movimiento) => (
                                                                                             <tr key={movimiento._id}>
-                                                                                                <td>{movimiento.establecimientoOrigen?.nombre || "Sin origen"}</td>
-                                                                                                <td>{movimiento.establecimientoDestino?.nombre || "Sin destino"}</td>
+                                                                                                <td>
+                                                                                                    {movimiento.establecimientoOrigen?.nombre || "Sin origen"}
+                                                                                                </td>
+                                                                                                <td>
+                                                                                                    {movimiento.establecimientoDestino?.nombre || "Sin destino"}
+                                                                                                </td>
                                                                                                 <td>{formatearFecha(movimiento.fecha)}</td>
                                                                                             </tr>
                                                                                         ))}
@@ -472,7 +552,7 @@ function Animales() {
                                                         </td>
                                                     </tr>
                                                 )}
-                                            </>
+                                            </Fragment>
                                         ))}
                                     </tbody>
                                 </table>

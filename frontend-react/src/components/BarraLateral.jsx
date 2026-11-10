@@ -1,9 +1,7 @@
 import Marca from "./Marca";
-import { useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate, NavLink, Link } from "react-router-dom";
 import { cerrarSesion } from "../features/auth/authSlice";
-import { useSelector } from "react-redux";
-import { NavLink } from "react-router-dom";
 
 function BarraLateral() {
   const dispatch = useDispatch();
@@ -18,9 +16,9 @@ function BarraLateral() {
 
   return (
     <aside className="barra-lateral">
-      <a href="#" className="marca marca-dashboard">
+      <Link to="/dashboard" className="marca marca-dashboard">
         <Marca clase="marca-dashboard" />
-      </a>
+      </Link>
 
       <p className="titulo-menu">MENÚ PRINCIPAL</p>
 

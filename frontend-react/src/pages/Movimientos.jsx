@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useForm } from "react-hook-form";
 import BarraLateral from "../components/BarraLateral";
 import { obtenerTodosAnimales } from "../services/animalesService";
@@ -9,6 +10,9 @@ import {
     modificarMovimiento,
     eliminarMovimiento
 } from "../services/movimientosService";
+import { establecerAnimales } from "../features/animales/animalesSlice";
+import { establecerEstablecimientos } from "../features/establecimientos/establecimientosSlice";
+import { establecerMovimientos } from "../features/movimientos/movimientosSlice";
 import "../estilos.css";
 
 function obtenerId(elemento) {
@@ -36,12 +40,15 @@ function obtenerFechaInput(fecha) {
 }
 
 function Movimientos() {
-    const [movimientos, setMovimientos] = useState([]);
-    const [animales, setAnimales] = useState([]);
-    const [establecimientos, setEstablecimientos] = useState([]);
+    const dispatch = useDispatch();
+
+    const movimientos = useSelector((state) => state.movimientos.lista);
+    const paginacion = useSelector((state) => state.movimientos.paginacion);
+    const animales = useSelector((state) => state.animales.lista);
+    const establecimientos = useSelector((state) => state.establecimientos.lista);
 
     const [pagina, setPagina] = useState(1);
-    const [totalPaginas, setTotalPaginas] = useState(1);
+    const totalPaginas = paginacion.totalPages || 1;
 
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
@@ -90,10 +97,17 @@ function Movimientos() {
                     obtenerTodosEstablecimientos()
                 ]);
 
-            setMovimientos(resultadoMovimientos.data || []);
-            setAnimales(resultadoAnimales || []);
-            setEstablecimientos(resultadoEstablecimientos || []);
-            setTotalPaginas(resultadoMovimientos.pagination?.totalPages || 1);
+            dispatch(establecerMovimientos({
+                data: resultadoMovimientos.data || [],
+                pagination: resultadoMovimientos.pagination || {
+                    page: 1,
+                    totalPages: 1,
+                    total: 0
+                }
+            }));
+
+            dispatch(establecerAnimales(resultadoAnimales || []));
+            dispatch(establecerEstablecimientos(resultadoEstablecimientos || []));
         } catch (err) {
             setError(err.message);
         } finally {

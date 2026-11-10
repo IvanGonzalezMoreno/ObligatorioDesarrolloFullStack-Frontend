@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useDispatch, useSelector } from "react-redux";
 import "../estilos.css";
+
 import {
     obtenerTodosEstablecimientos,
     crearEstablecimiento,
@@ -10,15 +12,33 @@ import {
     analizarEstablecimiento,
     obtenerAlertaClimatica
 } from "../services/establecimientosService";
+
 import { obtenerTodosAnimales } from "../services/animalesService";
-import { useSelector } from "react-redux";
+
+import {
+    establecerEstablecimientos
+} from "../features/establecimientos/establecimientosSlice";
+
+import {
+    establecerAnimales
+} from "../features/animales/animalesSlice";
+
 import ReporteUso from "../components/ReporteUso";
 import BarraLateral from "../components/BarraLateral";
 import CambiarPlanPremium from "../components/CambiarPlanPremium";
 
 function Establecimientos() {
-    const [establecimientos, setEstablecimientos] = useState([]);
-    const [animales, setAnimales] = useState([]);
+    const dispatch = useDispatch();
+
+    const establecimientos = useSelector(
+        (state) => state.establecimientos.lista
+    );
+
+    const animales = useSelector(
+        (state) => state.animales.lista
+    );
+
+    const usuario = useSelector((state) => state.auth.usuario);
 
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
@@ -50,8 +70,6 @@ function Establecimientos() {
     const [cargandoDetalle, setCargandoDetalle] = useState(false);
     const [cargandoAnalisis, setCargandoAnalisis] = useState(false);
 
-    const usuario = useSelector((state) => state.auth.usuario);
-
     async function cargarEstablecimientos() {
         try {
             setError("");
@@ -61,8 +79,8 @@ function Establecimientos() {
                 obtenerTodosAnimales()
             ]);
 
-            setEstablecimientos(resultadoEstablecimientos || []);
-            setAnimales(resultadoAnimales || []);
+            dispatch(establecerEstablecimientos(resultadoEstablecimientos || []));
+            dispatch(establecerAnimales(resultadoAnimales || []));
         } catch (error) {
             setError(error.message);
         } finally {
@@ -86,11 +104,13 @@ function Establecimientos() {
 
     function limpiarFormulario() {
         setEstablecimientoEditando(null);
+
         reset({
             nombre: "",
             departamento: "",
             superficie: ""
         });
+
         setMostrarFormulario(false);
     }
 
@@ -340,7 +360,11 @@ function Establecimientos() {
                             </div>
 
                             <button type="submit" disabled={guardando}>
-                                {guardando ? "Guardando..." : establecimientoEditando ? "Guardar cambios" : "Guardar establecimiento"}
+                                {guardando
+                                    ? "Guardando..."
+                                    : establecimientoEditando
+                                        ? "Guardar cambios"
+                                        : "Guardar establecimiento"}
                             </button>
                         </form>
                     </section>
@@ -379,11 +403,21 @@ function Establecimientos() {
                                                 <td>{contarAnimales(establecimiento._id)}</td>
                                                 <td>
                                                     <div className="acciones-establecimiento">
-                                                        <button onClick={() => manejarEditarEstablecimiento(establecimiento)}>Editar</button>
-                                                        <button onClick={() => manejarEliminarEstablecimiento(establecimiento._id)}>Eliminar</button>
-                                                        <button onClick={() => manejarResumen(establecimiento)}>Resumen</button>
-                                                        <button onClick={() => manejarClimaYAlertas(establecimiento)}>Clima y alertas</button>
-                                                        <button onClick={() => manejarAnalisis(establecimiento)}>Análisis IA</button>
+                                                        <button onClick={() => manejarEditarEstablecimiento(establecimiento)}>
+                                                            Editar
+                                                        </button>
+                                                        <button onClick={() => manejarEliminarEstablecimiento(establecimiento._id)}>
+                                                            Eliminar
+                                                        </button>
+                                                        <button onClick={() => manejarResumen(establecimiento)}>
+                                                            Resumen
+                                                        </button>
+                                                        <button onClick={() => manejarClimaYAlertas(establecimiento)}>
+                                                            Clima y alertas
+                                                        </button>
+                                                        <button onClick={() => manejarAnalisis(establecimiento)}>
+                                                            Análisis IA
+                                                        </button>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -489,7 +523,9 @@ function Establecimientos() {
                             </div>
                         )}
 
-                        {cargandoAnalisis && <p>Generando análisis con inteligencia artificial...</p>}
+                        {cargandoAnalisis && (
+                            <p>Generando análisis con inteligencia artificial...</p>
+                        )}
 
                         {analisis && (
                             <div className="analisis-establecimiento">

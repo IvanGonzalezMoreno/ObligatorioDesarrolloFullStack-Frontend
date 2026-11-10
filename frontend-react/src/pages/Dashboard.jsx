@@ -1,42 +1,53 @@
-
 import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import "../estilos.css";
 import BarraLateral from "../components/BarraLateral";
 import TarjetaResumen from "../components/TarjetaResumen";
 import Grafica from "../components/Grafica";
 import ClimaDashboard from "../components/ClimaDashboard";
 import { obtenerTodosAnimales } from "../services/animalesService";
-import {
-  obtenerTodosEstablecimientos
-} from "../services/establecimientosService";
+import { obtenerTodosEstablecimientos } from "../services/establecimientosService";
 import { obtenerMovimientos } from "../services/movimientosService";
+import { establecerAnimales } from "../features/animales/animalesSlice";
+import { establecerEstablecimientos } from "../features/establecimientos/establecimientosSlice";
+import { establecerMovimientos } from "../features/movimientos/movimientosSlice";
 
 function Dashboard() {
-  const usuario = useSelector((state) => state.auth.usuario);
+  const dispatch = useDispatch();
 
-  const [cantidadAnimales, setCantidadAnimales] = useState(0);
-  const [cantidadEstablecimientos, setCantidadEstablecimientos] = useState(0);
-  const [cantidadMovimientos, setCantidadMovimientos] = useState(0);
-  const [establecimientos, setEstablecimientos] = useState([]);
+  const usuario = useSelector((state) => state.auth.usuario);
+  const animales = useSelector((state) => state.animales.lista);
+  const establecimientos = useSelector((state) => state.establecimientos.lista);
+  const movimientos = useSelector((state) => state.movimientos.lista);
+  const paginacionMovimientos = useSelector((state) => state.movimientos.paginacion);
+
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function cargarResumen() {
       try {
-        const [animales, listaEstablecimientos, movimientos] = await Promise.all([
-          obtenerTodosAnimales(),
-          obtenerTodosEstablecimientos(),
-          obtenerMovimientos({}, 1, 1)
-        ]);
+        setCargando(true);
+        setError("");
 
-        setCantidadAnimales(animales.length);
-        setCantidadEstablecimientos(listaEstablecimientos.length);
-        setCantidadMovimientos(
-          movimientos.pagination?.total ?? movimientos.data.length
-        );
-        setEstablecimientos(listaEstablecimientos);
+        const [resultadoAnimales, resultadoEstablecimientos, resultadoMovimientos] =
+          await Promise.all([
+            obtenerTodosAnimales(),
+            obtenerTodosEstablecimientos(),
+            obtenerMovimientos({}, 1, 1)
+          ]);
+
+        dispatch(establecerAnimales(resultadoAnimales || []));
+        dispatch(establecerEstablecimientos(resultadoEstablecimientos || []));
+
+        dispatch(establecerMovimientos({
+          data: resultadoMovimientos.data || [],
+          pagination: resultadoMovimientos.pagination || {
+            page: 1,
+            totalPages: 1,
+            total: 0
+          }
+        }));
       } catch (error) {
         setError(error.message);
       } finally {
@@ -45,7 +56,12 @@ function Dashboard() {
     }
 
     cargarResumen();
-  }, []);
+  }, [dispatch]);
+
+  const cantidadAnimales = animales.length;
+  const cantidadEstablecimientos = establecimientos.length;
+  const cantidadMovimientos =
+    paginacionMovimientos.total ?? movimientos.length;
 
   return (
     <div className="pagina-dashboard">
@@ -100,7 +116,7 @@ function Dashboard() {
           </div>
 
           <div className="espacio-grafica">
-            <Grafica />
+            {cargando ? <p>Cargando gráfica...</p> : <Grafica />}
           </div>
         </section>
 
