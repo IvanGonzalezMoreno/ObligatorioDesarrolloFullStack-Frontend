@@ -1,31 +1,30 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import "../estilos.css";
 import Marca from "../components/Marca";
 import { iniciarSesion } from "../services/authService";
-import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { iniciarSesion as guardarSesion } from "../features/auth/authSlice";
 
 function Login() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
+
+  const { register, handleSubmit, formState: { errors } } = useForm();
+
   const navegar = useNavigate();
   const dispatch = useDispatch();
 
-  async function manejarLogin(evento) {
-    evento.preventDefault();
-
+  async function manejarLogin(datos) {
     setError("");
 
     try {
       setCargando(true);
 
       const resultado = await iniciarSesion({
-        username,
-        password
+        username: datos.username,
+        password: datos.password
       });
 
       localStorage.setItem("token", resultado.token);
@@ -49,17 +48,18 @@ function Login() {
           <p>Ingresá a tu cuenta para continuar.</p>
         </div>
 
-        <form onSubmit={manejarLogin}>
+        <form onSubmit={handleSubmit(manejarLogin)}>
           <div className="grupo-formulario">
             <label htmlFor="username">Nombre de usuario</label>
             <input
               type="text"
               id="username"
-              value={username}
-              onChange={(evento) => setUsername(evento.target.value)}
               placeholder="Ingresá tu nombre de usuario"
-              required
+              {...register("username", {
+                required: "El nombre de usuario es obligatorio."
+              })}
             />
+            {errors.username && <p role="alert">{errors.username.message}</p>}
           </div>
 
           <div className="grupo-formulario">
@@ -67,11 +67,12 @@ function Login() {
             <input
               type="password"
               id="password"
-              value={password}
-              onChange={(evento) => setPassword(evento.target.value)}
               placeholder="Ingresá tu contraseña"
-              required
+              {...register("password", {
+                required: "La contraseña es obligatoria."
+              })}
             />
+            {errors.password && <p role="alert">{errors.password.message}</p>}
           </div>
 
           {error && <p role="alert">{error}</p>}

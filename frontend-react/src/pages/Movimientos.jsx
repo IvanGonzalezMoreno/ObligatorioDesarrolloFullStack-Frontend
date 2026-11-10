@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import BarraLateral from "../components/BarraLateral";
 import { obtenerTodosAnimales } from "../services/animalesService";
 import { obtenerTodosEstablecimientos } from "../services/establecimientosService";
@@ -50,10 +51,24 @@ function Movimientos() {
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
     const [movimientoEditando, setMovimientoEditando] = useState(null);
 
-    const [animalSeleccionado, setAnimalSeleccionado] = useState("");
     const [establecimientoOrigen, setEstablecimientoOrigen] = useState("");
-    const [establecimientoDestino, setEstablecimientoDestino] = useState("");
-    const [fecha, setFecha] = useState("");
+
+    const {
+        register,
+        handleSubmit,
+        reset,
+        watch,
+        setValue,
+        formState: { errors }
+    } = useForm({
+        defaultValues: {
+            animal: "",
+            establecimientoDestino: "",
+            fecha: ""
+        }
+    });
+
+    const animalSeleccionado = watch("animal");
 
     const [filtros, setFiltros] = useState({
         animal: "",
@@ -91,83 +106,85 @@ function Movimientos() {
     }, [pagina, filtros]);
 
     function limpiarFormulario() {
-        setAnimalSeleccionado("");
+        reset({
+            animal: "",
+            establecimientoDestino: "",
+            fecha: ""
+        });
+
         setEstablecimientoOrigen("");
-        setEstablecimientoDestino("");
-        setFecha("");
         setMovimientoEditando(null);
         setMostrarFormulario(false);
     }
 
     function manejarSeleccionAnimal(id) {
-        setAnimalSeleccionado(id);
-
         const animal = animales.find((item) => obtenerId(item) === id);
         const origen = obtenerId(animal?.establecimiento);
 
         setEstablecimientoOrigen(origen);
-        setEstablecimientoDestino("");
+
+        setValue("animal", id, { shouldValidate: true });
+        setValue("establecimientoDestino", "", { shouldValidate: true });
     }
 
     function iniciarEdicion(movimiento) {
         setMovimientoEditando(movimiento);
-        setAnimalSeleccionado(obtenerId(movimiento.animal));
         setEstablecimientoOrigen(obtenerId(movimiento.establecimientoOrigen));
-        setEstablecimientoDestino(obtenerId(movimiento.establecimientoDestino));
-        setFecha(obtenerFechaInput(movimiento.fecha));
+
+        reset({
+            animal: obtenerId(movimiento.animal),
+            establecimientoDestino: obtenerId(movimiento.establecimientoDestino),
+            fecha: obtenerFechaInput(movimiento.fecha)
+        });
+
         setMostrarFormulario(true);
         setError("");
         setMensaje("");
     }
 
-    async function manejarEnvio(e) {
-        e.preventDefault();
-
+    async function manejarEnvio(datos) {
         try {
             setError("");
             setMensaje("");
 
-            if (!fecha) {
-                setError("Seleccioná la fecha del movimiento.");
-                return;
+            if (movimientoEditando) {
+                if (!datos.establecimientoDestino) {
+                    setError("Seleccioná un establecimiento de destino.");
+                    return;
+                }
+
+                if (datos.establecimientoDestino === establecimientoOrigen) {
+                    setError("El destino debe ser diferente al origen.");
+                    return;
+                }
+            } else {
+                if (!datos.animal || !establecimientoOrigen ||
+                    !datos.establecimientoDestino) {
+                    setError("Completá todos los campos.");
+                    return;
+                }
+
+                if (establecimientoOrigen === datos.establecimientoDestino) {
+                    setError("El establecimiento de destino debe ser diferente al de origen.");
+                    return;
+                }
             }
 
             setGuardando(true);
 
             if (movimientoEditando) {
-                if (!establecimientoDestino) {
-                    setError("Seleccioná un establecimiento de destino.");
-                    return;
-                }
-
-                if (establecimientoDestino === establecimientoOrigen) {
-                    setError("El destino debe ser diferente al origen.");
-                    return;
-                }
-
                 await modificarMovimiento(obtenerId(movimientoEditando), {
-                    fecha,
-                    establecimientoDestino
+                    fecha: datos.fecha,
+                    establecimientoDestino: datos.establecimientoDestino
                 });
 
                 setMensaje("Movimiento actualizado correctamente. También se actualizó la ubicación del animal.");
             } else {
-                if (!animalSeleccionado || !establecimientoOrigen ||
-                    !establecimientoDestino) {
-                    setError("Completá todos los campos.");
-                    return;
-                }
-
-                if (establecimientoOrigen === establecimientoDestino) {
-                    setError("El establecimiento de destino debe ser diferente al de origen.");
-                    return;
-                }
-
                 await crearMovimiento({
-                    animal: animalSeleccionado,
+                    animal: datos.animal,
                     establecimientoOrigen,
-                    establecimientoDestino,
-                    fecha
+                    establecimientoDestino: datos.establecimientoDestino,
+                    fecha: datos.fecha
                 });
 
                 setMensaje("Movimiento registrado correctamente.");
@@ -256,7 +273,7 @@ function Movimientos() {
                     <section className="formulario-movimiento">
                         <h2>{movimientoEditando ? "Editar movimiento" : "Registrar movimiento"}</h2>
 
-                        <form onSubmit={manejarEnvio}>
+                        <form onSubmit={handleSubmit(manejarEnvio)}>
                             {movimientoEditando ? (
                                 <>
                                     <div className="campo-movimiento">
@@ -282,9 +299,10 @@ function Movimientos() {
                                     <div className="campo-movimiento">
                                         <label>Animal</label>
                                         <select
-                                            value={animalSeleccionado}
+                                            {...register("animal", {
+                                                required: "Seleccioná un animal."
+                                            })}
                                             onChange={(e) => manejarSeleccionAnimal(e.target.value)}
-                                            required
                                         >
                                             <option value="">Seleccionar animal</option>
                                             {animales.map((animal) => (
@@ -293,6 +311,9 @@ function Movimientos() {
                                                 </option>
                                             ))}
                                         </select>
+                                        {errors.animal && (
+                                            <p role="alert">{errors.animal.message}</p>
+                                        )}
                                     </div>
 
                                     <div className="campo-movimiento">
@@ -311,9 +332,9 @@ function Movimientos() {
                             <div className="campo-movimiento">
                                 <label>Establecimiento de destino</label>
                                 <select
-                                    value={establecimientoDestino}
-                                    onChange={(e) => setEstablecimientoDestino(e.target.value)}
-                                    required
+                                    {...register("establecimientoDestino", {
+                                        required: "Seleccioná un establecimiento de destino."
+                                    })}
                                     disabled={!movimientoEditando && !animalSeleccionado}
                                 >
                                     <option value="">Seleccionar destino</option>
@@ -325,16 +346,22 @@ function Movimientos() {
                                             </option>
                                         ))}
                                 </select>
+                                {errors.establecimientoDestino && (
+                                    <p role="alert">{errors.establecimientoDestino.message}</p>
+                                )}
                             </div>
 
                             <div className="campo-movimiento">
                                 <label>Fecha del movimiento</label>
                                 <input
                                     type="date"
-                                    value={fecha}
-                                    onChange={(e) => setFecha(e.target.value)}
-                                    required
+                                    {...register("fecha", {
+                                        required: "Seleccioná la fecha del movimiento."
+                                    })}
                                 />
+                                {errors.fecha && (
+                                    <p role="alert">{errors.fecha.message}</p>
+                                )}
                             </div>
 
                             {movimientoEditando && (

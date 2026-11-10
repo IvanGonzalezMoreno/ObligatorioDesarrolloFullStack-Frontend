@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import "../estilos.css";
 import {
     obtenerTodosEstablecimientos,
@@ -25,10 +26,20 @@ function Establecimientos() {
     const [guardando, setGuardando] = useState(false);
 
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
-    const [nombre, setNombre] = useState("");
-    const [departamento, setDepartamento] = useState("");
-    const [superficie, setSuperficie] = useState("");
     const [establecimientoEditando, setEstablecimientoEditando] = useState(null);
+
+    const {
+        register,
+        handleSubmit,
+        reset,
+        formState: { errors }
+    } = useForm({
+        defaultValues: {
+            nombre: "",
+            departamento: "",
+            superficie: ""
+        }
+    });
 
     const [establecimientoSeleccionado, setEstablecimientoSeleccionado] = useState(null);
     const [resumen, setResumen] = useState(null);
@@ -75,33 +86,40 @@ function Establecimientos() {
 
     function limpiarFormulario() {
         setEstablecimientoEditando(null);
-        setNombre("");
-        setDepartamento("");
-        setSuperficie("");
+        reset({
+            nombre: "",
+            departamento: "",
+            superficie: ""
+        });
         setMostrarFormulario(false);
     }
 
-    async function manejarCrearEstablecimiento(evento) {
-        evento.preventDefault();
-
+    async function manejarGuardarEstablecimiento(datos) {
         setError("");
         setMensaje("");
-
-        if (!nombre || !departamento || !superficie) {
-            setError("Completá todos los campos obligatorios.");
-            return;
-        }
 
         try {
             setGuardando(true);
 
-            await crearEstablecimiento({
-                nombre,
-                departamento,
-                superficie: Number(superficie)
-            });
+            const datosEstablecimiento = {
+                nombre: datos.nombre,
+                departamento: datos.departamento,
+                superficie: Number(datos.superficie)
+            };
 
-            setMensaje("Establecimiento registrado correctamente.");
+            if (establecimientoEditando) {
+                await modificarEstablecimiento(
+                    establecimientoEditando._id,
+                    datosEstablecimiento
+                );
+
+                setMensaje("Establecimiento modificado correctamente.");
+            } else {
+                await crearEstablecimiento(datosEstablecimiento);
+
+                setMensaje("Establecimiento registrado correctamente.");
+            }
+
             limpiarFormulario();
 
             setCargando(true);
@@ -115,38 +133,16 @@ function Establecimientos() {
 
     function manejarEditarEstablecimiento(establecimiento) {
         setEstablecimientoEditando(establecimiento);
-        setNombre(establecimiento.nombre);
-        setDepartamento(establecimiento.departamento);
-        setSuperficie(establecimiento.superficie);
+
+        reset({
+            nombre: establecimiento.nombre,
+            departamento: establecimiento.departamento,
+            superficie: establecimiento.superficie
+        });
+
         setMostrarFormulario(true);
         setError("");
         setMensaje("");
-    }
-
-    async function manejarGuardarEdicion(evento) {
-        evento.preventDefault();
-
-        try {
-            setGuardando(true);
-            setError("");
-            setMensaje("");
-
-            await modificarEstablecimiento(establecimientoEditando._id, {
-                nombre,
-                departamento,
-                superficie: Number(superficie)
-            });
-
-            setMensaje("Establecimiento modificado correctamente.");
-            limpiarFormulario();
-
-            setCargando(true);
-            await cargarEstablecimientos();
-        } catch (error) {
-            setError(error.message);
-        } finally {
-            setGuardando(false);
-        }
     }
 
     async function manejarEliminarEstablecimiento(id) {
@@ -281,9 +277,11 @@ function Establecimientos() {
                         limpiarFormulario();
                     } else {
                         setEstablecimientoEditando(null);
-                        setNombre("");
-                        setDepartamento("");
-                        setSuperficie("");
+                        reset({
+                            nombre: "",
+                            departamento: "",
+                            superficie: ""
+                        });
                         setMostrarFormulario(true);
                     }
                 }}>
@@ -296,20 +294,49 @@ function Establecimientos() {
                             {establecimientoEditando ? "Editar establecimiento" : "Nuevo establecimiento"}
                         </h2>
 
-                        <form onSubmit={establecimientoEditando ? manejarGuardarEdicion : manejarCrearEstablecimiento}>
+                        <form onSubmit={handleSubmit(manejarGuardarEstablecimiento)}>
                             <div>
                                 <label>Nombre</label>
-                                <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+                                <input
+                                    {...register("nombre", {
+                                        required: "El nombre es obligatorio."
+                                    })}
+                                />
+                                {errors.nombre && (
+                                    <p role="alert">{errors.nombre.message}</p>
+                                )}
                             </div>
 
                             <div>
                                 <label>Departamento</label>
-                                <input value={departamento} onChange={(e) => setDepartamento(e.target.value)} required />
+                                <input
+                                    {...register("departamento", {
+                                        required: "El departamento es obligatorio."
+                                    })}
+                                />
+                                {errors.departamento && (
+                                    <p role="alert">{errors.departamento.message}</p>
+                                )}
                             </div>
 
                             <div>
                                 <label>Superficie (hectáreas)</label>
-                                <input type="number" min="0" step="any" value={superficie} onChange={(e) => setSuperficie(e.target.value)} required />
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    {...register("superficie", {
+                                        required: "La superficie es obligatoria.",
+                                        valueAsNumber: true,
+                                        min: {
+                                            value: 0,
+                                            message: "La superficie no puede ser negativa."
+                                        }
+                                    })}
+                                />
+                                {errors.superficie && (
+                                    <p role="alert">{errors.superficie.message}</p>
+                                )}
                             </div>
 
                             <button type="submit" disabled={guardando}>

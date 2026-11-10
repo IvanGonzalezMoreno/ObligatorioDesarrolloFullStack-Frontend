@@ -1,40 +1,36 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import "../estilos.css";
 import { registrarUsuario } from "../services/authService";
 import { Link } from "react-router-dom";
 
 function Registro() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmarPassword, setConfirmarPassword] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
 
-  async function manejarRegistro(evento) {
-    evento.preventDefault();
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors }
+  } = useForm();
 
+  async function manejarRegistro(datos) {
     setMensaje("");
     setError("");
-
-    if (password !== confirmarPassword) {
-      setError("Las contraseñas no coinciden.");
-      return;
-    }
 
     try {
       setCargando(true);
 
       const usuario = await registrarUsuario({
-        username,
-        password
+        username: datos.username,
+        password: datos.password
       });
 
       setMensaje(`¡Usuario ${usuario.username} registrado correctamente!`);
-
-      setUsername("");
-      setPassword("");
-      setConfirmarPassword("");
+      reset();
     } catch (error) {
       setError(error.message);
     } finally {
@@ -55,17 +51,18 @@ function Registro() {
           <p>Comenzá a gestionar tu establecimiento.</p>
         </div>
 
-        <form onSubmit={manejarRegistro}>
+        <form onSubmit={handleSubmit(manejarRegistro)}>
           <div className="grupo-formulario">
             <label htmlFor="username">Nombre de usuario</label>
             <input
               type="text"
               id="username"
-              value={username}
-              onChange={(evento) => setUsername(evento.target.value)}
               placeholder="Elegí un nombre de usuario"
-              required
+              {...register("username", {
+                required: "El nombre de usuario es obligatorio."
+              })}
             />
+            {errors.username && <p role="alert">{errors.username.message}</p>}
           </div>
 
           <div className="grupo-formulario">
@@ -73,11 +70,12 @@ function Registro() {
             <input
               type="password"
               id="password"
-              value={password}
-              onChange={(evento) => setPassword(evento.target.value)}
               placeholder="Creá una contraseña"
-              required
+              {...register("password", {
+                required: "La contraseña es obligatoria."
+              })}
             />
+            {errors.password && <p role="alert">{errors.password.message}</p>}
           </div>
 
           <div className="grupo-formulario">
@@ -85,11 +83,16 @@ function Registro() {
             <input
               type="password"
               id="confirmar-password"
-              value={confirmarPassword}
-              onChange={(evento) => setConfirmarPassword(evento.target.value)}
               placeholder="Repetí tu contraseña"
-              required
+              {...register("confirmarPassword", {
+                required: "Tenés que confirmar tu contraseña.",
+                validate: (valor) =>
+                  valor === watch("password") || "Las contraseñas no coinciden."
+              })}
             />
+            {errors.confirmarPassword && (
+              <p role="alert">{errors.confirmarPassword.message}</p>
+            )}
           </div>
 
           {error && <p role="alert">{error}</p>}

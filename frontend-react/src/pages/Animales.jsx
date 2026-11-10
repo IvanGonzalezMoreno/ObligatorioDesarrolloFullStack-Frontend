@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import "../estilos.css";
 import {
     obtenerAnimales,
-    obtenerTodosAnimales,
     crearAnimal,
     modificarAnimal,
     eliminarAnimal,
@@ -33,11 +33,21 @@ function Animales() {
     const [razas, setRazas] = useState([]);
     const [establecimientos, setEstablecimientos] = useState([]);
 
-    const [caravana, setCaravana] = useState("");
-    const [raza, setRaza] = useState("");
-    const [peso, setPeso] = useState("");
-    const [establecimiento, setEstablecimiento] = useState("");
     const [imagen, setImagen] = useState(null);
+
+    const {
+        register,
+        handleSubmit,
+        reset,
+        formState: { errors }
+    } = useForm({
+        defaultValues: {
+            caravana: "",
+            raza: "",
+            peso: "",
+            establecimiento: ""
+        }
+    });
 
     const [filtroRaza, setFiltroRaza] = useState("");
     const [filtroEstablecimiento, setFiltroEstablecimiento] = useState("");
@@ -87,44 +97,46 @@ function Animales() {
 
     function limpiarFormulario() {
         setAnimalEditando(null);
-        setCaravana("");
-        setRaza("");
-        setPeso("");
-        setEstablecimiento("");
+        reset({
+            caravana: "",
+            raza: "",
+            peso: "",
+            establecimiento: ""
+        });
         setImagen(null);
         setMostrarFormulario(false);
     }
 
-    async function manejarCrearAnimal(evento) {
-        evento.preventDefault();
-
+    async function manejarGuardarAnimal(datos) {
         setError("");
         setMensaje("");
-
-        if (!caravana || !raza || !peso || !establecimiento) {
-            setError("Completá todos los campos obligatorios.");
-            return;
-        }
 
         try {
             setGuardando(true);
 
-            let urlImagen = "";
+            let urlImagen = animalEditando?.imagen || "";
 
             if (imagen) {
                 const resultadoImagen = await subirImagen(imagen);
                 urlImagen = resultadoImagen.url;
             }
 
-            await crearAnimal({
-                caravana,
-                raza,
-                peso: Number(peso),
-                establecimiento,
+            const datosAnimal = {
+                caravana: datos.caravana,
+                raza: datos.raza,
+                peso: Number(datos.peso),
+                establecimiento: datos.establecimiento,
                 imagen: urlImagen
-            });
+            };
 
-            setMensaje("Animal registrado correctamente.");
+            if (animalEditando) {
+                await modificarAnimal(animalEditando._id, datosAnimal);
+                setMensaje("Animal modificado correctamente.");
+            } else {
+                await crearAnimal(datosAnimal);
+                setMensaje("Animal registrado correctamente.");
+            }
+
             limpiarFormulario();
 
             setCargando(true);
@@ -138,55 +150,18 @@ function Animales() {
 
     function manejarEditarAnimal(animal) {
         setAnimalEditando(animal);
-        setCaravana(animal.caravana);
-        setRaza(animal.raza?._id || "");
-        setPeso(animal.peso);
-        setEstablecimiento(animal.establecimiento?._id || "");
+
+        reset({
+            caravana: animal.caravana,
+            raza: animal.raza?._id || "",
+            peso: animal.peso,
+            establecimiento: animal.establecimiento?._id || ""
+        });
+
         setImagen(null);
         setMostrarFormulario(true);
         setError("");
         setMensaje("");
-    }
-
-    async function manejarGuardarEdicion(evento) {
-        evento.preventDefault();
-
-        setError("");
-        setMensaje("");
-
-        if (!caravana || !raza || !peso || !establecimiento) {
-            setError("Completá todos los campos obligatorios.");
-            return;
-        }
-
-        try {
-            setGuardando(true);
-
-            let urlImagen = animalEditando.imagen || "";
-
-            if (imagen) {
-                const resultadoImagen = await subirImagen(imagen);
-                urlImagen = resultadoImagen.url;
-            }
-
-            await modificarAnimal(animalEditando._id, {
-                caravana,
-                raza,
-                peso: Number(peso),
-                establecimiento,
-                imagen: urlImagen
-            });
-
-            setMensaje("Animal modificado correctamente.");
-            limpiarFormulario();
-
-            setCargando(true);
-            await cargarAnimales();
-        } catch (error) {
-            setError(error.message);
-        } finally {
-            setGuardando(false);
-        }
     }
 
     async function manejarEliminarAnimal(id) {
@@ -309,10 +284,12 @@ function Animales() {
                         limpiarFormulario();
                     } else {
                         setAnimalEditando(null);
-                        setCaravana("");
-                        setRaza("");
-                        setPeso("");
-                        setEstablecimiento("");
+                        reset({
+                            caravana: "",
+                            raza: "",
+                            peso: "",
+                            establecimiento: ""
+                        });
                         setImagen(null);
                         setMostrarFormulario(true);
                     }
@@ -324,40 +301,74 @@ function Animales() {
                     <section className="formulario-animal">
                         <h2>{animalEditando ? "Editar animal" : "Nuevo animal"}</h2>
 
-                        <form onSubmit={animalEditando ? manejarGuardarEdicion : manejarCrearAnimal}>
+                        <form onSubmit={handleSubmit(manejarGuardarAnimal)}>
                             <div>
                                 <label>Caravana</label>
-                                <input value={caravana} onChange={(e) => setCaravana(e.target.value)} required />
+                                <input
+                                    {...register("caravana", {
+                                        required: "La caravana es obligatoria."
+                                    })}
+                                />
+                                {errors.caravana && <p role="alert">{errors.caravana.message}</p>}
                             </div>
 
                             <div>
                                 <label>Raza</label>
-                                <select value={raza} onChange={(e) => setRaza(e.target.value)} required>
+                                <select
+                                    {...register("raza", {
+                                        required: "Tenés que seleccionar una raza."
+                                    })}
+                                >
                                     <option value="">Seleccionar raza</option>
                                     {razas.map((item) => (
                                         <option key={item._id} value={item._id}>{item.nombre}</option>
                                     ))}
                                 </select>
+                                {errors.raza && <p role="alert">{errors.raza.message}</p>}
                             </div>
 
                             <div>
                                 <label>Peso (kg)</label>
-                                <input type="number" min="0" value={peso} onChange={(e) => setPeso(e.target.value)} required />
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    {...register("peso", {
+                                        required: "El peso es obligatorio.",
+                                        valueAsNumber: true,
+                                        min: {
+                                            value: 0,
+                                            message: "El peso no puede ser negativo."
+                                        }
+                                    })}
+                                />
+                                {errors.peso && <p role="alert">{errors.peso.message}</p>}
                             </div>
 
                             <div>
                                 <label>Establecimiento</label>
-                                <select value={establecimiento} onChange={(e) => setEstablecimiento(e.target.value)} required>
+                                <select
+                                    {...register("establecimiento", {
+                                        required: "Tenés que seleccionar un establecimiento."
+                                    })}
+                                >
                                     <option value="">Seleccionar establecimiento</option>
                                     {establecimientos.map((item) => (
                                         <option key={item._id} value={item._id}>{item.nombre}</option>
                                     ))}
                                 </select>
+                                {errors.establecimiento && (
+                                    <p role="alert">{errors.establecimiento.message}</p>
+                                )}
                             </div>
 
                             <div>
                                 <label>Imagen del animal</label>
-                                <input type="file" accept="image/*" onChange={(e) => setImagen(e.target.files[0])} />
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => setImagen(e.target.files[0] || null)}
+                                />
                                 {animalEditando?.imagen && !imagen && (
                                     <p>El animal conserva su imagen actual.</p>
                                 )}

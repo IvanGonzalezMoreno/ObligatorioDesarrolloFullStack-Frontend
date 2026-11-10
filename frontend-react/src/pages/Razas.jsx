@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 import BarraLateral from "../components/BarraLateral";
 import "../estilos.css";
@@ -29,8 +30,17 @@ function Razas() {
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
     const [razaEditando, setRazaEditando] = useState(null);
 
-    const [nombre, setNombre] = useState("");
-    const [descripcion, setDescripcion] = useState("");
+    const {
+        register,
+        handleSubmit,
+        reset,
+        formState: { errors }
+    } = useForm({
+        defaultValues: {
+            nombre: "",
+            descripcion: ""
+        }
+    });
 
     async function cargarRazas() {
         try {
@@ -58,8 +68,10 @@ function Razas() {
 
     function abrirFormularioCrear() {
         setRazaEditando(null);
-        setNombre("");
-        setDescripcion("");
+        reset({
+            nombre: "",
+            descripcion: ""
+        });
         setError("");
         setMensaje("");
         setMostrarFormulario(true);
@@ -67,8 +79,10 @@ function Razas() {
 
     function abrirFormularioEditar(raza) {
         setRazaEditando(raza);
-        setNombre(raza.nombre);
-        setDescripcion(raza.descripcion);
+        reset({
+            nombre: raza.nombre,
+            descripcion: raza.descripcion
+        });
         setError("");
         setMensaje("");
         setMostrarFormulario(true);
@@ -77,32 +91,27 @@ function Razas() {
     function cancelarFormulario() {
         setMostrarFormulario(false);
         setRazaEditando(null);
-        setNombre("");
-        setDescripcion("");
+        reset({
+            nombre: "",
+            descripcion: ""
+        });
     }
 
-    async function manejarSubmit(evento) {
-        evento.preventDefault();
-
+    async function manejarSubmit(datos) {
         setError("");
         setMensaje("");
 
-        const datos = {
-            nombre: nombre.trim(),
-            descripcion: descripcion.trim()
+        const datosRaza = {
+            nombre: datos.nombre.trim(),
+            descripcion: datos.descripcion.trim()
         };
-
-        if (!datos.nombre || !datos.descripcion) {
-            setError("Todos los campos son obligatorios");
-            return;
-        }
 
         try {
             if (razaEditando) {
-                await modificarRaza(razaEditando._id, datos);
+                await modificarRaza(razaEditando._id, datosRaza);
                 setMensaje("Raza modificada correctamente");
             } else {
-                await crearRaza(datos);
+                await crearRaza(datosRaza);
                 setMensaje("Raza creada correctamente");
             }
 
@@ -192,7 +201,7 @@ function Razas() {
                             </div>
                         </div>
 
-                        <form onSubmit={manejarSubmit}>
+                        <form onSubmit={handleSubmit(manejarSubmit)}>
                             <div className="campos-formulario-raza">
 
                                 <div className="campo-raza">
@@ -200,23 +209,33 @@ function Razas() {
                                     <input
                                         id="nombre-raza"
                                         type="text"
-                                        value={nombre}
-                                        onChange={(evento) => setNombre(evento.target.value)}
                                         placeholder="Ej. Angus"
-                                        required
+                                        {...register("nombre", {
+                                            required: "El nombre es obligatorio.",
+                                            validate: (valor) =>
+                                                valor.trim() !== "" || "El nombre no puede estar vacío."
+                                        })}
                                     />
+                                    {errors.nombre && (
+                                        <p role="alert">{errors.nombre.message}</p>
+                                    )}
                                 </div>
 
                                 <div className="campo-raza">
                                     <label htmlFor="descripcion-raza">Descripción</label>
                                     <textarea
                                         id="descripcion-raza"
-                                        value={descripcion}
-                                        onChange={(evento) => setDescripcion(evento.target.value)}
                                         placeholder="Descripción de la raza"
                                         rows="3"
-                                        required
+                                        {...register("descripcion", {
+                                            required: "La descripción es obligatoria.",
+                                            validate: (valor) =>
+                                                valor.trim() !== "" || "La descripción no puede estar vacía."
+                                        })}
                                     />
+                                    {errors.descripcion && (
+                                        <p role="alert">{errors.descripcion.message}</p>
+                                    )}
                                 </div>
 
                             </div>
