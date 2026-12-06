@@ -3,7 +3,8 @@
 Aplicación web desarrollada como proyecto académico para la carrera de Analista en Tecnologías de la Información de ORT.
 
 ## Demo
-[Ver aplicación desplegada]([obligatorio-desarrollo-full-stack-f.vercel.app](https://obligatorio-desarrollo-full-stack-f.vercel.app/login))
+
+[Ver aplicación desplegada](https://obligatorio-desarrollo-full-stack-f.vercel.app/login)
 
 ## Tecnologías utilizadas
 - React
